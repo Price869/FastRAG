@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      FASTAG_DATA_DIR: /data
+    volumes:
+      - fastrag_data:/data
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  fastrag_data:
+  hf_cache:

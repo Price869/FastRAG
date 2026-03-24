@@ -1,0 +1,1 @@
+"""FastRAG application package."""

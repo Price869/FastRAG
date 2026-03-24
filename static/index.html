@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FastRAG Studio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4efe6;
+      --bg-elevated: rgba(255, 251, 244, 0.92);
+      --panel: rgba(252, 248, 240, 0.95);
+      --panel-soft: rgba(247, 241, 231, 0.9);
+      --text: #352d25;
+      --muted: #7f7367;
+      --line: rgba(124, 102, 84, 0.2);
+      --brand: #8a6f56;
+      --brand-2: #b9926d;
+      --ok: #4f8a61;
+      --error: #b35d52;
+      --shadow: 0 18px 36px rgba(99, 78, 57, 0.14);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Inter", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(50rem 38rem at 100% -10%, rgba(182, 156, 126, 0.18), transparent 62%),
+        radial-gradient(44rem 36rem at -8% 8%, rgba(206, 180, 149, 0.16), transparent 60%),
+        linear-gradient(160deg, #f6f1e9 0%, #f2ece3 52%, #eee6db 100%);
+      letter-spacing: 0.01em;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(97, 77, 58, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(97, 77, 58, 0.03) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at 50% 6%, #000 38%, transparent 100%);
+      z-index: 0;
+    }
+    .layout {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.2rem 1.2rem 2.6rem;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1.1rem;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+    .title-wrap p {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      max-width: 48rem;
+    }
+    .badge {
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(124, 139, 255, 0.17), rgba(94, 210, 255, 0.09));
+      color: #5f4b3a;
+      border-radius: 999px;
+      padding: 0.38rem 0.82rem;
+      font-size: 0.76rem;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+    .shell {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 980px) {
+      .shell { grid-template-columns: 340px minmax(0, 1fr); }
+    }
+    .panel {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--bg-elevated), var(--panel-soft));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .panel-side {
+      padding: 1rem;
+      display: grid;
+      gap: 1rem;
+      align-content: start;
+    }
+    .block {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(170deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+      padding: 0.88rem;
+    }
+    .kicker {
+      display: block;
+      margin-bottom: 0.52rem;
+      color: #736454;
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .file-input-wrap {
+      position: relative;
+      overflow: hidden;
+      border: 1px dashed rgba(140, 117, 92, 0.42);
+      border-radius: 12px;
+      background: rgba(251, 245, 236, 0.75);
+      padding: 0.65rem;
+    }
+    input[type="file"] {
+      width: 100%;
+      font: inherit;
+      color: #6f6358;
+      font-size: 0.84rem;
+    }
+    input[type="file"]::file-selector-button {
+      border: 1px solid var(--line);
+      background: rgba(184, 154, 122, 0.2);
+      color: #4f4135;
+      border-radius: 9px;
+      padding: 0.42rem 0.64rem;
+      margin-right: 0.56rem;
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      min-height: 106px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      resize: vertical;
+      background: rgba(255, 251, 245, 0.92);
+      color: var(--text);
+      padding: 0.74rem 0.82rem;
+      line-height: 1.6;
+      font: inherit;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: rgba(161, 130, 101, 0.65);
+      box-shadow: 0 0 0 3px rgba(177, 146, 113, 0.2);
+    }
+    .actions {
+      display: flex;
+      gap: 0.62rem;
+      margin-top: 0.58rem;
+      flex-wrap: wrap;
+    }
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      padding: 0.56rem 0.88rem;
+      font: inherit;
+      font-weight: 580;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+    }
+    button:disabled { opacity: 0.58; cursor: not-allowed; }
+    button:not(:disabled):hover { transform: translateY(-1px); }
+    .btn-primary {
+      color: #fffdf9;
+      background: linear-gradient(135deg, #8d7157 0%, #b59069 100%);
+      box-shadow: 0 10px 20px rgba(141, 113, 87, 0.28);
+    }
+    .btn-ghost {
+      color: #655647;
+      background: rgba(255, 255, 255, 0.46);
+      border-color: var(--line);
+    }
+    .status {
+      margin: 0.56rem 0 0;
+      min-height: 1.25rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--error); }
+    .doc-list {
+      margin-top: 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.52);
+      padding: 0.66rem 0.72rem;
+      max-height: 240px;
+      overflow: auto;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #5b4e40;
+    }
+    .doc-list:empty { display: none; }
+    .doc-item + .doc-item {
+      margin-top: 0.58rem;
+      padding-top: 0.58rem;
+      border-top: 1px dashed var(--line);
+    }
+    .doc-title {
+      font-weight: 600;
+      color: #4f4135;
+      margin-bottom: 0.18rem;
+      word-break: break-all;
+    }
+    .chunk-line {
+      color: #6b5d4e;
+      word-break: break-all;
+    }
+    .chunk-more {
+      margin-top: 0.28rem;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.62);
+      color: #5f5144;
+      padding: 0.26rem 0.54rem;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .panel-main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 520px;
+      overflow: hidden;
+    }
+    .main-head {
+      padding: 1rem 1rem 0.85rem;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(120, 136, 255, 0.07), transparent);
+    }
+    .main-head .label {
+      font-size: 0.79rem;
+      color: #786a5a;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .out {
+      padding: 1rem;
+      white-space: pre-wrap;
+      line-height: 1.72;
+      font-size: 0.96rem;
+      color: #3a3027;
+      min-height: 260px;
+    }
+    .out:empty::before {
+      content: "回答将在这里逐字流式显示";
+      color: #8a7c6d;
+      font-style: italic;
+    }
+    .sources {
+      border-top: 1px solid var(--line);
+      padding: 0.88rem 1rem 1rem;
+      color: #746657;
+      font-size: 0.83rem;
+      line-height: 1.65;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent);
+    }
+    .sources strong {
+      color: #4d3f32;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="hero">
+      <div class="title-wrap">
+        <h1>FastRAG Studio</h1>
+        <p>上传文档、自动切块嵌入、基于向量检索进行流式回答。页面风格强调信息密度、低噪声和沉浸式阅读体验。</p>
+      </div>
+      <span class="badge">RAG · Stream · Citations</span>
+    </section>
+
+    <section class="shell">
+      <aside class="panel panel-side">
+        <div class="block">
+          <label class="kicker">Document</label>
+          <div class="file-input-wrap">
+            <input type="file" id="file" accept=".pdf,.txt,.md" />
+          </div>
+          <div class="actions">
+            <button type="button" id="btnUp" class="btn-ghost">上传并入库</button>
+            <button type="button" id="btnDocs" class="btn-ghost">查看已上传文档</button>
+          </div>
+          <p class="status" id="upStatus"></p>
+          <div class="doc-list" id="docList"></div>
+        </div>
+
+        <div class="block">
+          <label class="kicker" for="q">Prompt</label>
+          <textarea id="q" placeholder="输入你的问题，建议包含上下文目标与约束..."></textarea>
+          <div class="actions">
+            <button type="button" id="btnAsk" class="btn-primary">流式提问</button>
+          </div>
+          <p class="status" id="askStatus"></p>
+        </div>
+      </aside>
+
+      <section class="panel panel-main">
+        <header class="main-head">
+          <div class="label">Response</div>
+        </header>
+        <div class="out" id="answer"></div>
+        <div class="sources" id="sources"></div>
+      </section>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("btnUp").onclick = async () => {
+      const f = $("file").files[0];
+      if (!f) { $("upStatus").textContent = "请选择文件"; return; }
+      $("upStatus").className = "status";
+      $("upStatus").textContent = "上传中…";
+      const fd = new FormData();
+      fd.append("file", f);
+      try {
+        const r = await fetch("/api/v1/documents/upload", { method: "POST", body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.detail || r.statusText);
+        $("upStatus").className = "status ok";
+        $("upStatus").textContent = `完成：${j.filename}，${j.chunks} 个分块，doc_id=${j.doc_id}`;
+      } catch (e) {
+        $("upStatus").className = "status err";
+        $("upStatus").textContent = e.message;
+      }
+    };
+
+    $("btnDocs").onclick = async () => {
+      const panel = $("docList");
+      if (panel.style.display === "block") {
+        panel.style.display = "none";
+        $("btnDocs").textContent = "查看已上传文档";
+        $("upStatus").className = "status";
+        $("upStatus").textContent = "文档列表已隐藏";
+        return;
+      }
+
+      $("upStatus").className = "status";
+      $("upStatus").textContent = "加载文档列表中…";
+      panel.style.display = "none";
+      panel.innerHTML = "";
+      try {
+        const r = await fetch("/api/v1/documents");
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.detail || r.statusText);
+        const docs = Array.isArray(j.documents) ? j.documents : [];
+        if (!docs.length) {
+          $("upStatus").className = "status";
+          $("upStatus").textContent = "暂无已上传文档";
+          $("btnDocs").textContent = "查看已上传文档";
+          return;
+        }
+        $("upStatus").className = "status ok";
+        $("upStatus").textContent = `共 ${docs.length} 个文档`;
+        const html = docs.map((d, idx) => {
+          const source = d.source || "未命名文档";
+          const docId = d.doc_id || "";
+          const numChunks = Number(d.num_chunks || 0);
+          const chunkIds = Array.isArray(d.chunk_ids) ? d.chunk_ids : [];
+          const previewChunkText = chunkIds.length ? chunkIds.slice(0, 10).join(", ") : "无切片";
+          const allChunkText = chunkIds.length ? chunkIds.join(", ") : "无切片";
+          const hasMore = chunkIds.length > 10;
+          const toggleBtn = hasMore
+            ? `<button type="button" class="chunk-more" data-role="chunk-toggle" data-expanded="0" data-preview="${previewChunkText}" data-all="${allChunkText}">展开全部（${chunkIds.length}）</button>`
+            : "";
+          return `
+            <div class="doc-item">
+              <div class="doc-title">${idx + 1}. ${source}</div>
+              <div>doc_id: ${docId}</div>
+              <div>切片数: ${numChunks}</div>
+              <div class="chunk-line">切片编号: <span data-role="chunk-text">${previewChunkText}</span></div>
+              ${toggleBtn}
+            </div>
+          `;
+        }).join("");
+        panel.innerHTML = html;
+        panel.style.display = "block";
+        $("btnDocs").textContent = "隐藏已上传文档";
+      } catch (e) {
+        $("upStatus").className = "status err";
+        $("upStatus").textContent = e.message;
+        $("btnDocs").textContent = "查看已上传文档";
+      }
+    };
+
+    $("docList").addEventListener("click", (ev) => {
+      const btn = ev.target.closest('[data-role="chunk-toggle"]');
+      if (!btn) return;
+      const item = btn.closest(".doc-item");
+      if (!item) return;
+      const textEl = item.querySelector('[data-role="chunk-text"]');
+      if (!textEl) return;
+      const expanded = btn.dataset.expanded === "1";
+      if (expanded) {
+        textEl.textContent = btn.dataset.preview || "";
+        btn.dataset.expanded = "0";
+        btn.textContent = `展开全部（${(btn.dataset.all || "").split(", ").filter(Boolean).length}）`;
+      } else {
+        textEl.textContent = btn.dataset.all || "";
+        btn.dataset.expanded = "1";
+        btn.textContent = "收起";
+      }
+    });
+
+    function parseSseBlocks(buffer) {
+      const events = [];
+      let i = 0;
+      while (true) {
+        const idx = buffer.indexOf("\n\n", i);
+        if (idx === -1) break;
+        const raw = buffer.slice(i, idx);
+        i = idx + 2;
+        const line = raw.split("\n").find((l) => l.startsWith("data:"));
+        if (!line) continue;
+        const json = line.slice(5).trim();
+        try { events.push(JSON.parse(json)); } catch { /* ignore */ }
+      }
+      return { events, rest: buffer.slice(i) };
+    }
+
+    $("btnAsk").onclick = async () => {
+      const q = $("q").value.trim();
+      if (!q) return;
+      $("answer").textContent = "";
+      $("sources").innerHTML = "";
+      $("askStatus").className = "status";
+      $("askStatus").textContent = "生成中…";
+      $("btnAsk").disabled = true;
+      try {
+        const res = await fetch("/api/v1/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q }),
+        });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw new Error(j.detail || res.statusText);
+        }
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        let sourcesShown = false;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const { events, rest } = parseSseBlocks(buf);
+          buf = rest;
+          for (const ev of events) {
+            if (ev.type === "sources" && ev.sources) {
+              const lines = ev.sources.map(
+                (s) => `[${s.rank}] ${s.source || ""} · ${s.chunk_id || ""}`
+              );
+              $("sources").innerHTML = "<strong>引用</strong><br>" + lines.join("<br>");
+              sourcesShown = true;
+            }
+            if (ev.type === "delta" && ev.content) {
+              $("answer").textContent += ev.content;
+            }
+            if (ev.type === "error") {
+              throw new Error(ev.detail || "LLM 错误");
+            }
+          }
+        }
+        if (!sourcesShown) $("sources").textContent = "";
+        $("askStatus").className = "status ok";
+        $("askStatus").textContent = "完成";
+      } catch (e) {
+        $("askStatus").className = "status err";
+        $("askStatus").textContent = e.message;
+      } finally {
+        $("btnAsk").disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

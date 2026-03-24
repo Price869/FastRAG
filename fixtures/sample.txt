@@ -1,0 +1,4 @@
+FastRAG 示例语料（用于本地测试上传）。
+
+本段用于验证分块与检索：项目使用 FastAPI 作为 API 网关，LangGraph 编排 retrieve 与 generate 两个节点，
+嵌入模型默认为 BAAI/bge-large-zh-v1.5，向量库为持久化 FAISS。

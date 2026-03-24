@@ -1,0 +1,6 @@
+{
+  "definition_zh": "context@k（本仓库约定）：对每条手工问题，用当前 FAISS 索引做相似度检索取 top-k 个片段；若在任一片段正文中包含 must_contain_in_top_k_context 子串，则记为命中。用于本地回归与调参，不表示泛化召回率；请勿在简历中写小样本精确百分比。",
+  "k": 5,
+  "cases": [],
+  "_comment": "上传文档并入库后，在此添加用例，例如：{\"question\": \"BGE 向量维度是多少？\", \"must_contain_in_top_k_context\": \"1024\"}"
+}
